@@ -6,7 +6,7 @@ import 'package:odolog/domain/backup/data_bundle_codec.dart';
 import 'package:odolog/domain/entities/vehicle.dart';
 
 /// A [DataBundleCodec] stand-in for use case tests: encode and template
-/// return a marker string instead of real CSV, and decode is scripted per
+/// return a marker string instead of real JSON, and decode is scripted per
 /// test rather than parsing anything.
 class FakeDataBundleCodec implements DataBundleCodec {
   FakeDataBundleCodec({this._decodeResult});

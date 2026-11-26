@@ -7,8 +7,8 @@ import 'data_bundle.dart';
 /// an implementation in an outer layer decides the file format and how it is
 /// written. Kept as an interface here so the domain, and the presentation
 /// layer that reaches it through a use case, stay free of any file format
-/// detail. Today the only implementation is CSV; a future format only needs a
-/// new implementation of this port.
+/// detail. Today the only implementation is JSON; a future format only needs
+/// a new implementation of this port.
 abstract interface class DataBundleCodec {
   /// Serialises [bundle] to the format's current version.
   String encode(DataBundle bundle);

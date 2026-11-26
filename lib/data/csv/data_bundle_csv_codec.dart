@@ -1,11 +1,10 @@
-/// Reads and writes the CSV format used for both a full backup and the blank
-/// import template. One file carries every entity: a schema header row, then
-/// one section per entity, each with its own column header. The schema
-/// version lets the columns and sections grow without breaking older files:
-/// the writer emits version 3 (vehicles gained two service interval columns,
-/// and a `service_log` and an `expenses` section were added), and the reader
-/// still accepts a version 1 or version 2 file, filling the new vehicle
-/// fields with null and the new sections with nothing.
+/// Reads the CSV backup format the app wrote before JSON replaced it, so an
+/// old backup still restores. One file carries every entity: a schema header
+/// row, then one section per entity, each with its own column header. The
+/// last version written was 3 (vehicles gained two service interval columns,
+/// and a `service_log` and an `expenses` section were added); a version 1 or
+/// version 2 file still reads, with the newer vehicle fields null and the
+/// newer sections empty.
 library;
 
 import 'package:fpdart/fpdart.dart';
@@ -19,14 +18,9 @@ import '../../domain/entities/service_log_entry.dart';
 import '../../domain/entities/vehicle.dart';
 import 'csv_grammar.dart';
 
-/// The section names and column headers the writer and the reader both agree
-/// on, kept in one place so they cannot drift apart from each other.
+/// The section names and column headers of each format version.
 abstract final class DataBundleCsvFormat {
   static const schemaTag = 'odolog';
-
-  /// The version the writer emits. The reader accepts every version in
-  /// [supportedVersions].
-  static const schemaVersion = '3';
 
   /// Versions the reader understands. Version 1 predates the vehicle document
   /// and claimed mileage columns; version 2 predates the service interval
@@ -65,9 +59,6 @@ abstract final class DataBundleCsvFormat {
     'engineOilIntervalKm',
     'generalServiceIntervalDays',
   ];
-
-  /// The header the writer emits: always the current version.
-  static const vehicleHeader = vehicleHeaderV3;
 
   /// The expected vehicle header for a given file [version].
   static List<String> vehicleHeaderFor(String version) => switch (version) {
@@ -114,155 +105,6 @@ abstract final class DataBundleCsvFormat {
   ];
 }
 
-/// Serialises a [DataBundle] to the CSV format described in
-/// [DataBundleCsvFormat].
-class DataBundleCsvWriter {
-  const DataBundleCsvWriter._();
-
-  /// Serialises [bundle] to CSV: the schema header, then one section per
-  /// entity in vehicles, refuels, service log, expenses order, every field
-  /// quoted.
-  static String write(DataBundle bundle) {
-    final buffer = StringBuffer();
-    buffer.writeln(
-      CsvGrammar.row([
-        DataBundleCsvFormat.schemaTag,
-        DataBundleCsvFormat.schemaVersion,
-      ]),
-    );
-    buffer.writeln(CsvGrammar.row([DataBundleCsvFormat.vehiclesSection]));
-    buffer.writeln(CsvGrammar.row(DataBundleCsvFormat.vehicleHeader));
-    for (final vehicle in bundle.vehicles) {
-      buffer.writeln(CsvGrammar.row(_vehicleFields(vehicle)));
-    }
-    buffer.writeln(CsvGrammar.row([DataBundleCsvFormat.refuelsSection]));
-    buffer.writeln(CsvGrammar.row(DataBundleCsvFormat.refuelHeader));
-    for (final entry in bundle.entries) {
-      buffer.writeln(CsvGrammar.row(_refuelFields(entry)));
-    }
-    buffer.writeln(CsvGrammar.row([DataBundleCsvFormat.serviceLogSection]));
-    buffer.writeln(CsvGrammar.row(DataBundleCsvFormat.serviceLogHeader));
-    for (final entry in bundle.serviceLog) {
-      buffer.writeln(CsvGrammar.row(_serviceLogFields(entry)));
-    }
-    buffer.writeln(CsvGrammar.row([DataBundleCsvFormat.expensesSection]));
-    buffer.writeln(CsvGrammar.row(DataBundleCsvFormat.expenseHeader));
-    for (final expense in bundle.expenses) {
-      buffer.writeln(CsvGrammar.row(_expenseFields(expense)));
-    }
-    return buffer.toString();
-  }
-
-  /// A blank file with every section header and one realistic example row
-  /// each, so a user can fill it in externally and import it back. The
-  /// example ids are left as if unsaved would also work on import (an empty
-  /// id column asks the database to assign one), but a filled in id keeps the
-  /// sections linked to each other by example.
-  static String template() {
-    return write((
-      vehicles: [_exampleVehicle],
-      entries: [_exampleEntry],
-      serviceLog: [_exampleServiceLog],
-      expenses: [_exampleExpense],
-      odometerReadings: const [],
-    ));
-  }
-
-  static List<String> _vehicleFields(Vehicle vehicle) => [
-    vehicle.id.toString(),
-    vehicle.name,
-    vehicle.type.name,
-    vehicle.fuelCategory.name,
-    vehicle.registrationNo ?? '',
-    vehicle.tankCapacity?.toString() ?? '',
-    vehicle.claimedMileage?.toString() ?? '',
-    vehicle.insuranceExpiry?.toIso8601String() ?? '',
-    vehicle.pucExpiry?.toIso8601String() ?? '',
-    vehicle.rcExpiry?.toIso8601String() ?? '',
-    vehicle.fitnessExpiry?.toIso8601String() ?? '',
-    vehicle.engineOilIntervalKm?.toString() ?? '',
-    vehicle.generalServiceIntervalDays?.toString() ?? '',
-  ];
-
-  static List<String> _refuelFields(RefuelEntry entry) => [
-    entry.id.toString(),
-    entry.vehicleId.toString(),
-    entry.filledAt.toIso8601String(),
-    entry.odometer.toString(),
-    entry.quantity.toString(),
-    entry.pricePaid.toString(),
-    entry.fullTank.toString(),
-    entry.variantId ?? '',
-    entry.variantOther ?? '',
-    entry.stationName ?? '',
-    entry.notes ?? '',
-    entry.odometerOverride.toString(),
-  ];
-
-  static List<String> _serviceLogFields(ServiceLogEntry entry) => [
-    entry.id.toString(),
-    entry.vehicleId.toString(),
-    entry.template.name,
-    entry.performedAt.toIso8601String(),
-    entry.odometer.toString(),
-    entry.cost?.toString() ?? '',
-    entry.note ?? '',
-  ];
-
-  static List<String> _expenseFields(Expense expense) => [
-    expense.id.toString(),
-    expense.vehicleId.toString(),
-    expense.amount.toString(),
-    expense.date.toIso8601String(),
-    expense.odometer?.toString() ?? '',
-    expense.category,
-  ];
-
-  static final _exampleVehicle = Vehicle(
-    id: 1,
-    name: 'Activa',
-    type: VehicleType.scooter,
-    fuelCategory: FuelCategory.petrol,
-    registrationNo: 'MH12AB1234',
-    tankCapacity: 5.3,
-    claimedMileage: 60,
-    insuranceExpiry: DateTime(2026, 8, 15),
-    pucExpiry: DateTime(2026, 4, 1),
-    engineOilIntervalKm: 3000,
-    generalServiceIntervalDays: 180,
-  );
-
-  static final _exampleEntry = RefuelEntry(
-    id: 1,
-    vehicleId: 1,
-    filledAt: DateTime(2026, 1, 15, 9, 30),
-    odometer: 12500,
-    quantity: 4.2,
-    pricePaid: 420,
-    stationName: 'Highway Fuels',
-    notes: 'Topped up before a trip',
-  );
-
-  static final _exampleServiceLog = ServiceLogEntry(
-    id: 1,
-    vehicleId: 1,
-    template: ServiceTemplate.engineOil,
-    performedAt: DateTime(2026, 1, 10),
-    odometer: 12000,
-    cost: 450,
-    note: 'Full synthetic',
-  );
-
-  static final _exampleExpense = Expense(
-    id: 1,
-    vehicleId: 1,
-    amount: 800,
-    date: DateTime(2026, 1, 20),
-    odometer: 12550,
-    category: 'Tyre',
-  );
-}
-
 /// Raised by a row parser to unwind straight to [DataBundleCsvReader.read]
 /// with the failure already built, instead of threading a [Result] through
 /// every intermediate call.
@@ -282,8 +124,8 @@ class DataBundleCsvReader {
   /// [ValidationFailure] whose reason names the physical line it was found
   /// on. This does not re-check the free text character restriction: a row
   /// written before that restriction existed may still carry a quote mark,
-  /// and the RFC 4180 escaping above already carries it safely, so rejecting
-  /// it here would only break a legitimate restore.
+  /// and the RFC 4180 quoting that [CsvGrammar.parse] reads carries it
+  /// safely, so rejecting it here would only break a legitimate restore.
   static Result<DataBundle> read(String content) {
     try {
       return right(_read(content));

@@ -4,7 +4,6 @@ import 'package:odolog/core/typedefs.dart';
 import 'package:odolog/data/csv/data_bundle_csv_codec.dart';
 import 'package:odolog/domain/backup/data_bundle.dart';
 import 'package:odolog/domain/entities/expense.dart';
-import 'package:odolog/domain/entities/odometer_reading.dart';
 import 'package:odolog/domain/entities/refuel_entry.dart';
 import 'package:odolog/domain/entities/service_log_entry.dart';
 import 'package:odolog/domain/entities/vehicle.dart';
@@ -13,114 +12,122 @@ ValidationFailure failureOf(Result<DataBundle> result) {
   return result.getLeft().toNullable()! as ValidationFailure;
 }
 
-/// A bundle literal with only the fields a given test cares about; the rest
-/// default to empty so most tests do not have to spell out every section.
-DataBundle bundle({
-  List<Vehicle> vehicles = const [],
-  List<RefuelEntry> entries = const [],
-  List<ServiceLogEntry> serviceLog = const [],
-  List<Expense> expenses = const [],
-  List<OdometerReading> odometerReadings = const [],
-}) => (
-  vehicles: vehicles,
-  entries: entries,
-  serviceLog: serviceLog,
-  expenses: expenses,
-  odometerReadings: odometerReadings,
-);
+/// A version 3 file, the last one the app wrote, with the given data rows
+/// under each section header.
+String v3File({
+  List<String> vehicles = const [],
+  List<String> refuels = const [],
+  List<String> serviceLog = const [],
+  List<String> expenses = const [],
+}) => [
+  '"odolog","3"',
+  '"vehicles"',
+  '"id","name","type","fuelCategory","registrationNo","tankCapacity",'
+      '"claimedMileage","insuranceExpiry","pucExpiry","rcExpiry",'
+      '"fitnessExpiry","engineOilIntervalKm","generalServiceIntervalDays"',
+  ...vehicles,
+  '"refuels"',
+  '"id","vehicleId","filledAt","odometer","quantity","pricePaid",'
+      '"fullTank","variantId","variantOther","stationName","notes",'
+      '"odometerOverride"',
+  ...refuels,
+  '"service_log"',
+  '"id","vehicleId","template","performedAt","odometer","cost","note"',
+  ...serviceLog,
+  '"expenses"',
+  '"id","vehicleId","amount","date","odometer","category"',
+  ...expenses,
+  '',
+].join('\n');
+
+DataBundle readOk(String csv) =>
+    DataBundleCsvReader.read(csv).getRight().toNullable()!;
 
 void main() {
-  group('round trip', () {
-    test('vehicles and refuels survive a full write and read cycle', () {
-      final data = bundle(
-        vehicles: [
-          const Vehicle(
-            id: 1,
-            name: 'Activa',
-            type: VehicleType.scooter,
-            fuelCategory: FuelCategory.petrol,
-            registrationNo: 'MH12AB1234',
-            tankCapacity: 5.3,
-          ),
-          const Vehicle(
-            id: 2,
-            name: 'Swift, hatchback',
-            type: VehicleType.car,
-            fuelCategory: FuelCategory.diesel,
-          ),
-        ],
-        entries: [
-          RefuelEntry(
-            id: 1,
-            vehicleId: 1,
-            filledAt: DateTime(2026, 1, 15, 9, 30),
-            odometer: 12500,
-            quantity: 4.2,
-            pricePaid: 420,
-            fullTank: true,
-            variantId: 'iocl-xp100',
-            stationName: 'Highway Fuels, near the mall',
-            notes: 'Topped up before a trip, in a hurry',
-          ),
-          RefuelEntry(
-            id: 2,
-            vehicleId: 2,
-            filledAt: DateTime(2026, 2, 1, 18, 0),
-            odometer: 20000,
-            quantity: 30,
-            pricePaid: 3000,
-            fullTank: false,
-            odometerOverride: true,
-          ),
-        ],
+  group('a version 3 file', () {
+    test('vehicles and refuels read back with commas inside fields', () {
+      final read = readOk(
+        v3File(
+          vehicles: [
+            '"1","Activa","scooter","petrol","MH12AB1234","5.3","","","","",'
+                '"","",""',
+            '"2","Swift, hatchback","car","diesel","","","","","","","","",""',
+          ],
+          refuels: [
+            '"1","1","2026-01-15T09:30:00.000","12500.0","4.2","420.0","true",'
+                '"iocl-xp100","","Highway Fuels, near the mall",'
+                '"Topped up before a trip, in a hurry","false"',
+            '"2","2","2026-02-01T18:00:00.000","20000.0","30.0","3000.0",'
+                '"false","","","","","true"',
+          ],
+        ),
       );
 
-      final csv = DataBundleCsvWriter.write(data);
-      final result = DataBundleCsvReader.read(csv);
-
-      final read = result.getRight().toNullable()!;
-      expect(read.vehicles, data.vehicles);
-      expect(read.entries, data.entries);
+      expect(read.vehicles, const [
+        Vehicle(
+          id: 1,
+          name: 'Activa',
+          type: VehicleType.scooter,
+          fuelCategory: FuelCategory.petrol,
+          registrationNo: 'MH12AB1234',
+          tankCapacity: 5.3,
+        ),
+        Vehicle(
+          id: 2,
+          name: 'Swift, hatchback',
+          type: VehicleType.car,
+          fuelCategory: FuelCategory.diesel,
+        ),
+      ]);
+      expect(read.entries, [
+        RefuelEntry(
+          id: 1,
+          vehicleId: 1,
+          filledAt: DateTime(2026, 1, 15, 9, 30),
+          odometer: 12500,
+          quantity: 4.2,
+          pricePaid: 420,
+          fullTank: true,
+          variantId: 'iocl-xp100',
+          stationName: 'Highway Fuels, near the mall',
+          notes: 'Topped up before a trip, in a hurry',
+        ),
+        RefuelEntry(
+          id: 2,
+          vehicleId: 2,
+          filledAt: DateTime(2026, 2, 1, 18, 0),
+          odometer: 20000,
+          quantity: 30,
+          pricePaid: 3000,
+          fullTank: false,
+          odometerOverride: true,
+        ),
+      ]);
     });
 
-    test('a value with an embedded quote mark is escaped and restored', () {
-      const vehicle = Vehicle(
-        id: 1,
-        name: 'Dad\'s "old" scooter',
-        type: VehicleType.scooter,
-        fuelCategory: FuelCategory.petrol,
+    test('a quote mark inside a value is read back, not rejected', () {
+      final read = readOk(
+        v3File(
+          vehicles: [
+            '"1","Dad\'s ""old"" scooter","scooter","petrol","","","","","",'
+                '"","","",""',
+          ],
+        ),
       );
-      final csv = DataBundleCsvWriter.write(bundle(vehicles: [vehicle]));
-
-      // The writer doubles the embedded quote so the field stays one token.
-      expect(csv, contains('"Dad\'s ""old"" scooter"'));
-
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
       expect(read.vehicles.single.name, 'Dad\'s "old" scooter');
     });
 
-    test('optional fields round trip as empty rather than the word null', () {
-      const vehicle = Vehicle(
-        id: 1,
-        name: 'Bare',
-        type: VehicleType.other,
-        fuelCategory: FuelCategory.petrol,
-      );
-      final entry = RefuelEntry(
-        id: 1,
-        vehicleId: 1,
-        filledAt: DateTime(2026, 1, 1),
-        odometer: 100,
-        quantity: 2,
-        pricePaid: 200,
-      );
-      final csv = DataBundleCsvWriter.write(
-        bundle(vehicles: [vehicle], entries: [entry]),
+    test('empty optional fields read back as null', () {
+      final read = readOk(
+        v3File(
+          vehicles: ['"1","Bare","other","petrol","","","","","","","","",""'],
+          refuels: [
+            '"1","1","2026-01-01T00:00:00.000","100.0","2.0","200.0","true",'
+                '"","","","","false"',
+          ],
+        ),
       );
 
-      expect(csv, isNot(contains('null')));
-
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
       expect(read.vehicles.single.registrationNo, isNull);
       expect(read.vehicles.single.tankCapacity, isNull);
       expect(read.vehicles.single.engineOilIntervalKm, isNull);
@@ -131,75 +138,110 @@ void main() {
     });
 
     test('an empty id column is read back as an unsaved row', () {
-      final data = bundle(
-        vehicles: const [
-          Vehicle(
-            id: 0,
-            name: 'New',
-            type: VehicleType.car,
-            fuelCategory: FuelCategory.petrol,
-          ),
-        ],
+      final read = readOk(
+        v3File(
+          vehicles: ['"","New","car","petrol","","","","","","","","",""'],
+        ),
       );
-      final csv = DataBundleCsvWriter.write(data);
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
       expect(read.vehicles.single.id, 0);
     });
-  });
 
-  group('the template', () {
-    test('has the schema header, every section, and one example row each', () {
-      final csv = DataBundleCsvWriter.template();
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
-      expect(read.vehicles, hasLength(1));
-      expect(read.entries, hasLength(1));
-      expect(read.serviceLog, hasLength(1));
-      expect(read.expenses, hasLength(1));
-      expect(csv, startsWith('"odolog","3"'));
-    });
-  });
-
-  group('schema version 2', () {
-    test('the claimed mileage and document dates round trip', () {
-      final data = bundle(
-        vehicles: [
-          Vehicle(
-            id: 1,
-            name: 'Swift',
-            type: VehicleType.car,
-            fuelCategory: FuelCategory.petrol,
-            claimedMileage: 21.5,
-            insuranceExpiry: DateTime(2026, 8, 15),
-            pucExpiry: DateTime(2026, 4, 1),
-            fitnessExpiry: DateTime(2030, 1, 20),
-          ),
-          // A vehicle that leaves every new field unset still round trips with
-          // them null rather than picking up a stray value.
-          const Vehicle(
-            id: 2,
-            name: 'Activa',
-            type: VehicleType.scooter,
-            fuelCategory: FuelCategory.petrol,
-          ),
-        ],
+    test('the claimed mileage and document dates read back', () {
+      final read = readOk(
+        v3File(
+          vehicles: [
+            '"1","Swift","car","petrol","","","21.5",'
+                '"2026-08-15T00:00:00.000","2026-04-01T00:00:00.000","",'
+                '"2030-01-20T00:00:00.000","",""',
+            '"2","Activa","scooter","petrol","","","","","","","","",""',
+          ],
+        ),
       );
 
-      final csv = DataBundleCsvWriter.write(data);
-      // The writer always emits the current version; version 2's fields still
-      // round trip inside it.
-      expect(csv, startsWith('"odolog","3"'));
-
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
-      expect(read.vehicles, data.vehicles);
-      final swift = read.vehicles.first;
-      expect(swift.claimedMileage, 21.5);
-      expect(swift.insuranceExpiry, DateTime(2026, 8, 15));
-      expect(swift.rcExpiry, isNull);
-      final activa = read.vehicles[1];
-      expect(activa.claimedMileage, isNull);
-      expect(activa.insuranceExpiry, isNull);
+      expect(read.vehicles, [
+        Vehicle(
+          id: 1,
+          name: 'Swift',
+          type: VehicleType.car,
+          fuelCategory: FuelCategory.petrol,
+          claimedMileage: 21.5,
+          insuranceExpiry: DateTime(2026, 8, 15),
+          pucExpiry: DateTime(2026, 4, 1),
+          fitnessExpiry: DateTime(2030, 1, 20),
+        ),
+        // A vehicle that leaves every newer field empty reads them as null
+        // rather than picking up a stray value.
+        const Vehicle(
+          id: 2,
+          name: 'Activa',
+          type: VehicleType.scooter,
+          fuelCategory: FuelCategory.petrol,
+        ),
+      ]);
     });
 
+    test('service intervals, service log, and expenses read back', () {
+      final read = readOk(
+        v3File(
+          vehicles: [
+            '"1","Activa","scooter","petrol","","","","","","","","2500.0",'
+                '"120"',
+          ],
+          serviceLog: [
+            '"1","1","engineOil","2026-01-10T00:00:00.000","12000.0","450.0",'
+                '"Full synthetic"',
+            '"2","1","generalService","2026-02-01T00:00:00.000","12300.0",'
+                '"",""',
+          ],
+          expenses: [
+            '"1","1","800.0","2026-01-20T00:00:00.000","12100.0","Tyre"',
+            '"2","1","5000.0","2026-03-01T00:00:00.000","","Insurance"',
+          ],
+        ),
+      );
+
+      expect(read.vehicles.single.engineOilIntervalKm, 2500);
+      expect(read.vehicles.single.generalServiceIntervalDays, 120);
+      expect(read.serviceLog, [
+        ServiceLogEntry(
+          id: 1,
+          vehicleId: 1,
+          template: ServiceTemplate.engineOil,
+          performedAt: DateTime(2026, 1, 10),
+          odometer: 12000,
+          cost: 450,
+          note: 'Full synthetic',
+        ),
+        // An empty cost and note read back as null.
+        ServiceLogEntry(
+          id: 2,
+          vehicleId: 1,
+          template: ServiceTemplate.generalService,
+          performedAt: DateTime(2026, 2, 1),
+          odometer: 12300,
+        ),
+      ]);
+      expect(read.expenses, [
+        Expense(
+          id: 1,
+          vehicleId: 1,
+          amount: 800,
+          date: DateTime(2026, 1, 20),
+          odometer: 12100,
+          category: 'Tyre',
+        ),
+        Expense(
+          id: 2,
+          vehicleId: 1,
+          amount: 5000,
+          date: DateTime(2026, 3, 1),
+          category: 'Insurance',
+        ),
+      ]);
+    });
+  });
+
+  group('older versions', () {
     test('a version 1 file still imports with the new fields null', () {
       // A file written before v2: the six original vehicle columns only.
       final read = DataBundleCsvReader.read(
@@ -244,82 +286,6 @@ void main() {
       expect(read.vehicles.single.engineOilIntervalKm, isNull);
       expect(read.serviceLog, isEmpty);
       expect(read.expenses, isEmpty);
-    });
-  });
-
-  group('schema version 3', () {
-    test('service intervals, service log, and expenses round trip', () {
-      final data = bundle(
-        vehicles: [
-          const Vehicle(
-            id: 1,
-            name: 'Activa',
-            type: VehicleType.scooter,
-            fuelCategory: FuelCategory.petrol,
-            engineOilIntervalKm: 2500,
-            generalServiceIntervalDays: 120,
-          ),
-        ],
-        serviceLog: [
-          ServiceLogEntry(
-            id: 1,
-            vehicleId: 1,
-            template: ServiceTemplate.engineOil,
-            performedAt: DateTime(2026, 1, 10),
-            odometer: 12000,
-            cost: 450,
-            note: 'Full synthetic',
-          ),
-          ServiceLogEntry(
-            id: 2,
-            vehicleId: 1,
-            template: ServiceTemplate.generalService,
-            performedAt: DateTime(2026, 2, 1),
-            odometer: 12300,
-          ),
-        ],
-        expenses: [
-          Expense(
-            id: 1,
-            vehicleId: 1,
-            amount: 800,
-            date: DateTime(2026, 1, 20),
-            odometer: 12100,
-            category: 'Tyre',
-          ),
-          Expense(
-            id: 2,
-            vehicleId: 1,
-            amount: 5000,
-            date: DateTime(2026, 3, 1),
-            category: 'Insurance',
-          ),
-        ],
-      );
-
-      final csv = DataBundleCsvWriter.write(data);
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
-
-      expect(read.vehicles.single.engineOilIntervalKm, 2500);
-      expect(read.vehicles.single.generalServiceIntervalDays, 120);
-      expect(read.serviceLog, data.serviceLog);
-      expect(read.expenses, data.expenses);
-    });
-
-    test('an optional service cost and note round trip as empty', () {
-      final entry = ServiceLogEntry(
-        id: 1,
-        vehicleId: 1,
-        template: ServiceTemplate.generalService,
-        performedAt: DateTime(2026, 1, 1),
-        odometer: 100,
-      );
-      final csv = DataBundleCsvWriter.write(bundle(serviceLog: [entry]));
-
-      expect(csv, isNot(contains('null')));
-      final read = DataBundleCsvReader.read(csv).getRight().toNullable()!;
-      expect(read.serviceLog.single.cost, isNull);
-      expect(read.serviceLog.single.note, isNull);
     });
   });
 

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odolog/core/failures.dart';
 import 'package:odolog/core/typedefs.dart';
-import 'package:odolog/data/csv/data_bundle_csv_codec.dart';
 import 'package:odolog/data/json/data_bundle_json_codec.dart';
 import 'package:odolog/domain/backup/data_bundle.dart';
 import 'package:odolog/domain/entities/expense.dart';
@@ -242,7 +241,22 @@ void main() {
           ),
         ],
       );
-      final legacy = DataBundleCsvWriter.write(data);
+      const legacy =
+          '"odolog","3"\n"vehicles"\n'
+          '"id","name","type","fuelCategory","registrationNo","tankCapacity",'
+          '"claimedMileage","insuranceExpiry","pucExpiry","rcExpiry",'
+          '"fitnessExpiry","engineOilIntervalKm","generalServiceIntervalDays"\n'
+          '"1","Activa","scooter","petrol","","","","","","","","",""\n'
+          '"refuels"\n'
+          '"id","vehicleId","filledAt","odometer","quantity","pricePaid",'
+          '"fullTank","variantId","variantOther","stationName","notes",'
+          '"odometerOverride"\n'
+          '"1","1","2026-01-15T09:30:00.000","12500.0","4.2","420.0","true",'
+          '"","","","","false"\n'
+          '"service_log"\n'
+          '"id","vehicleId","template","performedAt","odometer","cost","note"\n'
+          '"expenses"\n'
+          '"id","vehicleId","amount","date","odometer","category"\n';
 
       final read = codec.decode(legacy).getRight().toNullable()!;
 

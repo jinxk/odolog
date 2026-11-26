@@ -2,14 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:odolog/data/csv/csv_grammar.dart';
 
 void main() {
-  test('field doubles an embedded quote mark', () {
-    expect(CsvGrammar.field('5.3" tank'), '"5.3"" tank"');
-  });
-
-  test('row quotes every field and joins them with commas', () {
-    expect(CsvGrammar.row(['a', 'b, c']), '"a","b, c"');
-  });
-
   test('parse keeps a comma inside a quoted field as one value', () {
     final records = CsvGrammar.parse('"a","near the mall, on the highway"\n');
     expect(records.single.fields[1], 'near the mall, on the highway');

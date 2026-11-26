@@ -1,6 +1,6 @@
-/// Low level RFC 4180 read and write primitives shared by every CSV file this
-/// app produces or reads back. Escaping and line tracking live here, once,
-/// so the data bundle codec only has to worry about what the columns mean.
+/// Low level RFC 4180 parsing for the CSV files this app reads back.
+/// Unescaping and line tracking live here, so the data bundle codec only has
+/// to worry about what the columns mean.
 library;
 
 /// One parsed CSV record: its fields in order, and the physical line number
@@ -13,19 +13,10 @@ class CsvRecord {
   final int line;
 }
 
-/// Reads and writes one CSV file's worth of quoting and escaping, with no
-/// knowledge of what the rows mean.
+/// Reads one CSV file's worth of quoting and escaping, with no knowledge of
+/// what the rows mean.
 class CsvGrammar {
   const CsvGrammar._();
-
-  /// Wraps [value] in double quotes, doubling any quote it already contains.
-  /// Every field is quoted on write regardless of content, so a reader never
-  /// has to guess whether a bare token is a number, a date, or text.
-  static String field(String value) => '"${value.replaceAll('"', '""')}"';
-
-  /// Joins already-quoted [fields] into one CSV row. Does not add a line
-  /// terminator; the caller decides how rows are separated.
-  static String row(Iterable<String> fields) => fields.map(field).join(',');
 
   /// Parses [content] into records, tracking the physical line each one
   /// starts on so a validation failure can cite it. A quoted field may embed
