@@ -102,6 +102,32 @@ void main() {
     expect(await refuels.getForVehicle(vehicle.id), hasLength(2));
   });
 
+  test('quote marks in a JSON backup come back exactly as written', () async {
+    const codec = DataBundleJsonCodec();
+    final content = codec.encode((
+      vehicles: [vehicle.copyWith(name: 'My "Swift"')],
+      entries: [
+        entry(
+          id: 0,
+          odometer: 1000,
+          quantity: 20,
+          pricePaid: 2000,
+        ).copyWith(stationName: 'Shell "Highway"', notes: 'said "full"'),
+      ],
+      serviceLog: const [],
+      odometerReadings: const [],
+      expenses: const [],
+    ));
+
+    final result = await importer(codec).execute(content);
+
+    expect(result.isRight(), isTrue);
+    expect((await vehicles.getAll()).single.name, 'My "Swift"');
+    final fill = (await refuels.getForVehicle(vehicle.id)).single;
+    expect(fill.stationName, 'Shell "Highway"');
+    expect(fill.notes, 'said "full"');
+  });
+
   test('a bundle whose third refuel fails writes nothing at all', () async {
     final codec = FakeDataBundleCodec(
       decodeResult: right((

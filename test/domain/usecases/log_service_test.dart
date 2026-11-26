@@ -49,12 +49,4 @@ void main() {
 
     expect(validationOf(result).field, 'cost');
   });
-
-  test('a note containing a quote mark is rejected', () async {
-    final result = await LogService(
-      FakeServiceLogRepository(),
-    ).execute(entry(note: 'a "quoted" note'));
-
-    expect(validationOf(result).field, 'note');
-  });
 }

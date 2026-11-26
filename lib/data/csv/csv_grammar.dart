@@ -20,8 +20,7 @@ class CsvGrammar {
 
   /// Parses [content] into records, tracking the physical line each one
   /// starts on so a validation failure can cite it. A quoted field may embed
-  /// commas and line breaks, matching RFC 4180, since a row written before
-  /// free text input was restricted can still carry a stray quote mark. A
+  /// commas, quote marks and line breaks, matching RFC 4180. A
   /// blank physical line is skipped rather than treated as an empty record,
   /// so a stray newline left by hand editing a template does not read as
   /// data.

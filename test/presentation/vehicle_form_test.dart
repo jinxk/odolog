@@ -73,16 +73,25 @@ void main() {
     expect(repo.vehicles, hasLength(1));
   });
 
-  testWidgets('a double quote typed into the name field does not appear', (
-    tester,
-  ) async {
-    await pumpVehicleForm(tester);
+  testWidgets('a name typed with quote marks saves as typed', (tester) async {
+    final repo = FakeVehicleRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [vehicleRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: VehicleForm(saveLabel: 'Save', onSaved: (_) {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'My "Activa"');
-    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, 'My "Activa"\n');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
 
-    final field = tester.widget<TextField>(find.byType(TextField).first);
-    expect(field.controller!.text, 'My Activa');
+    expect(repo.vehicles.single.name, 'My "Activa"');
   });
 
   testWidgets('the fuel category drives the tank capacity unit label', (
@@ -112,7 +121,7 @@ void main() {
       name: 'Activa',
       type: VehicleType.scooter,
       fuelCategory: FuelCategory.petrol,
-      registrationNo: 'MH12 "AB" 1234',
+      registrationNo: 'MH12\nAB 1234',
     );
     // An edit opens the "More details" section, so the form is taller than the
     // default test surface; give it room rather than scrolling twice.
@@ -142,7 +151,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    const reason = 'Cannot contain a quote mark or a line break.';
+    const reason = 'Cannot contain a line break.';
     final registration = tester.widget<TextField>(
       find.ancestor(
         of: find.text('Registration number'),

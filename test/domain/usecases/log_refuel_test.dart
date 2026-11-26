@@ -116,14 +116,14 @@ void main() {
     expect(validationOf(result).field, 'filledAt');
   });
 
-  test('notes containing a quote mark are rejected', () async {
+  test('notes containing a line break are rejected', () async {
     final result = await logRefuel(FakeRefuelRepository()).execute(
       entry(
         id: 0,
         odometer: 1000,
         quantity: 20,
         pricePaid: 2000,
-      ).copyWith(notes: 'a "quoted" note'),
+      ).copyWith(notes: 'first line\nsecond line'),
     );
 
     expect(validationOf(result).field, 'notes');

@@ -74,15 +74,6 @@ void main() {
     expect(validationOf(result).field, 'recordedAt');
   });
 
-  test('a note containing a quote mark is rejected', () async {
-    final result = await LogOdometerReading(
-      FakeOdometerReadingRepository(),
-      FakeRefuelRepository(),
-    ).execute(reading(odometer: 500, note: 'said "check it"'));
-
-    expect(validationOf(result).field, 'note');
-  });
-
   test('a reading below the fill before it is rejected', () async {
     final readings = FakeOdometerReadingRepository();
     final refuels = FakeRefuelRepository([

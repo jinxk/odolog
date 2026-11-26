@@ -56,12 +56,4 @@ void main() {
 
     expect(validationOf(result).field, 'category');
   });
-
-  test('a category containing a quote mark is rejected', () async {
-    final result = await LogExpense(
-      FakeExpenseRepository(),
-    ).execute(expense(category: 'a "quoted" tag'));
-
-    expect(validationOf(result).field, 'category');
-  });
 }

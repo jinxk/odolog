@@ -122,10 +122,8 @@ class DataBundleCsvReader {
   /// Parses [content] back into a [DataBundle]. A structural problem (a
   /// missing section, the wrong columns, an unparsable value) comes back as a
   /// [ValidationFailure] whose reason names the physical line it was found
-  /// on. This does not re-check the free text character restriction: a row
-  /// written before that restriction existed may still carry a quote mark,
-  /// and the RFC 4180 quoting that [CsvGrammar.parse] reads carries it
-  /// safely, so rejecting it here would only break a legitimate restore.
+  /// on. Free text is not checked here; the use cases that write each row
+  /// check it on import.
   static Result<DataBundle> read(String content) {
     try {
       return right(_read(content));
