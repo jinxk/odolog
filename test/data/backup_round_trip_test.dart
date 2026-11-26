@@ -19,6 +19,7 @@ import 'package:odolog/domain/entities/service_log_entry.dart';
 import 'package:odolog/domain/entities/vehicle.dart';
 import 'package:odolog/domain/usecases/add_vehicle.dart';
 import 'package:odolog/domain/usecases/export_data.dart';
+import 'package:odolog/domain/usecases/get_add_data_template.dart';
 import 'package:odolog/domain/usecases/get_vehicle_stats.dart';
 import 'package:odolog/domain/usecases/import_data.dart';
 import 'package:odolog/domain/usecases/list_vehicles.dart';
@@ -153,6 +154,63 @@ void main() {
       );
     }
   }
+
+  test('the blank template, as Settings downloads it, imports into an empty '
+      'phone and adds its example rows', () async {
+    final db = await AppDatabase.open(path: inMemoryDatabasePath);
+    addTearDown(db.close);
+    final vehicleRepo = VehicleRepositoryImpl(VehicleDao(db));
+    final refuelRepo = RefuelRepositoryImpl(RefuelDao(db));
+    final readingRepo = OdometerReadingRepositoryImpl(OdometerReadingDao(db));
+    final serviceRepo = ServiceLogRepositoryImpl(ServiceLogDao(db));
+    final expenseRepo = ExpenseRepositoryImpl(ExpenseDao(db));
+    const codec = DataBundleJsonCodec();
+
+    final template = await GetAddDataTemplate(
+      ListVehicles(vehicleRepo),
+      refuelRepo,
+      readingRepo,
+      codec,
+    ).execute();
+    expect(template.isRight(), isTrue, reason: '$template');
+    final content = template.getRight().toNullable()!;
+    final examples = codec.decode(content).getRight().toNullable()!;
+
+    final result = await ImportData(
+      AddVehicle(vehicleRepo),
+      LogRefuel(refuelRepo, readingRepo),
+      LogService(serviceRepo),
+      LogExpense(expenseRepo),
+      LogOdometerReading(readingRepo, refuelRepo),
+      ListVehicles(vehicleRepo),
+      codec,
+      SqfliteUnitOfWork(db),
+      refuelRepo,
+      readingRepo,
+    ).execute(content);
+
+    expect(result.isRight(), isTrue, reason: '$result');
+    expect(examples.entries, isNotEmpty);
+    final vehicles = await VehicleDao(db).getAll();
+    expect(vehicles.map((v) => v.name), examples.vehicles.map((v) => v.name));
+    final id = vehicles.single.id;
+    expect(
+      await RefuelDao(db).getForVehicle(id),
+      hasLength(examples.entries.length),
+    );
+    expect(
+      await ServiceLogDao(db).getForVehicle(id),
+      hasLength(examples.serviceLog.length),
+    );
+    expect(
+      await ExpenseDao(db).getForVehicle(id),
+      hasLength(examples.expenses.length),
+    );
+    expect(
+      await OdometerReadingDao(db).getForVehicle(id),
+      hasLength(examples.odometerReadings.length),
+    );
+  });
 
   test('a backup holding an odometer rollover restores every row and the same '
       'stats into an empty store', () async {

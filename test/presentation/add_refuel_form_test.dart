@@ -297,6 +297,36 @@ void main() {
     expect(find.text('home'), findsNothing);
   });
 
+  testWidgets('the override box stays hidden until a save fails on the '
+      'odometer order', (tester) async {
+    final repo = await pumpForm(
+      tester,
+      seed: [
+        entry(
+          id: 1,
+          odometer: 12000,
+          quantity: 20,
+          pricePaid: 2000,
+          filledAt: DateTime.now().subtract(const Duration(days: 5)),
+        ),
+      ],
+    );
+    final box = find.byKey(const Key('overrideCheckbox'));
+
+    await tester.enterText(find.byKey(const Key('odometerField')), '11000');
+    await tester.enterText(find.byKey(const Key('quantityField')), '20');
+    await tester.enterText(find.byKey(const Key('priceField')), '2000');
+    await tester.pump();
+    expect(box, findsNothing);
+
+    await tester.tap(find.text('Save refuel'));
+    await tester.pumpAndSettle();
+
+    expect(box, findsOneWidget);
+    expect(repo.entries, hasLength(1));
+    expect(find.text('home'), findsNothing);
+  });
+
   testWidgets('the warning is gone once the quantity is at capacity', (
     tester,
   ) async {
