@@ -8,13 +8,13 @@ import '../../core/failures.dart';
 import '../../domain/entities/service_log_entry.dart';
 import '../../domain/entities/vehicle.dart';
 import '../../domain/value_objects/service_due_status.dart';
-import '../common/csv_safe_text_formatter.dart';
 import '../common/empty_state.dart';
 import '../common/error_view.dart';
 import '../common/formatting.dart';
 import '../common/grouped_list.dart';
 import '../common/section_header.dart';
 import '../common/single_decimal_formatter.dart';
+import '../common/single_line_text_formatter.dart';
 import '../common/stat_card.dart';
 import '../providers/app_providers.dart';
 import '../providers/auto_backup_provider.dart';
@@ -425,7 +425,7 @@ class _LogServiceSheetState extends ConsumerState<_LogServiceSheet> {
               key: const Key('serviceNoteField'),
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
-              inputFormatters: [csvSafeTextFormatter],
+              inputFormatters: [singleLineTextFormatter],
               decoration: const InputDecoration(
                 labelText: 'Note',
                 hintText: 'Optional',

@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/failures.dart';
 import '../../domain/calculators/service_due_calculator.dart';
 import '../../domain/entities/vehicle.dart';
-import '../common/csv_safe_text_formatter.dart';
 import '../common/formatting.dart';
 import '../common/single_decimal_formatter.dart';
+import '../common/single_line_text_formatter.dart';
 import '../providers/app_providers.dart';
 import '../providers/auto_backup_provider.dart';
 import '../providers/repositories.dart';
@@ -207,7 +207,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          inputFormatters: [csvSafeTextFormatter],
+          inputFormatters: [singleLineTextFormatter],
           decoration: InputDecoration(
             labelText: 'Name',
             hintText: 'Activa, Swift',
@@ -253,7 +253,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
           TextField(
             controller: _registration,
             textCapitalization: TextCapitalization.characters,
-            inputFormatters: [csvSafeTextFormatter],
+            inputFormatters: [singleLineTextFormatter],
             decoration: InputDecoration(
               labelText: 'Registration number',
               hintText: 'Optional',

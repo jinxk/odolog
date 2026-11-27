@@ -8,10 +8,10 @@ import '../../domain/calculators/latest_odometer.dart';
 import '../../domain/entities/odometer_reading.dart';
 import '../../domain/entities/vehicle.dart';
 import '../../domain/usecases/get_vehicle_history.dart';
-import '../common/csv_safe_text_formatter.dart';
 import '../common/error_view.dart';
 import '../common/formatting.dart';
 import '../common/single_decimal_formatter.dart';
+import '../common/single_line_text_formatter.dart';
 import '../providers/app_providers.dart';
 import '../providers/auto_backup_provider.dart';
 import '../providers/usecases.dart';
@@ -217,7 +217,7 @@ class _OdometerSheetState extends ConsumerState<OdometerSheet> {
               key: const Key('odometerNoteField'),
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
-              inputFormatters: [csvSafeTextFormatter],
+              inputFormatters: [singleLineTextFormatter],
               decoration: InputDecoration(
                 labelText: 'Note',
                 hintText: 'Optional',

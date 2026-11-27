@@ -7,12 +7,12 @@ import '../../app/theme/spacing.dart';
 import '../../core/failures.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/vehicle.dart';
-import '../common/csv_safe_text_formatter.dart';
 import '../common/empty_state.dart';
 import '../common/error_view.dart';
 import '../common/formatting.dart';
 import '../common/grouped_list.dart';
 import '../common/single_decimal_formatter.dart';
+import '../common/single_line_text_formatter.dart';
 import '../providers/app_providers.dart';
 import '../providers/auto_backup_provider.dart';
 import '../providers/settings_provider.dart';
@@ -336,7 +336,7 @@ class _LogExpenseSheetState extends ConsumerState<_LogExpenseSheet> {
               key: const Key('expenseCategoryField'),
               controller: _category,
               textCapitalization: TextCapitalization.words,
-              inputFormatters: [csvSafeTextFormatter],
+              inputFormatters: [singleLineTextFormatter],
               decoration: const InputDecoration(labelText: 'Category'),
             ),
             const SizedBox(height: 8),

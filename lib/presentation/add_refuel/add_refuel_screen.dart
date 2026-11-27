@@ -10,10 +10,10 @@ import '../../domain/calculators/top_up_estimator.dart';
 import '../../domain/entities/fuel_variant.dart';
 import '../../domain/entities/refuel_entry.dart';
 import '../../domain/entities/vehicle.dart';
-import '../common/csv_safe_text_formatter.dart';
 import '../common/formatting.dart';
 import '../common/grouped_list.dart';
 import '../common/single_decimal_formatter.dart';
+import '../common/single_line_text_formatter.dart';
 import '../providers/app_providers.dart';
 import '../providers/refuel_form_provider.dart';
 import '../providers/settings_provider.dart';
@@ -587,7 +587,7 @@ class _AddRefuelScreenState extends ConsumerState<AddRefuelScreen> {
         controller: controller,
         textCapitalization: capitalization,
         maxLines: maxLines,
-        inputFormatters: [csvSafeTextFormatter],
+        inputFormatters: [singleLineTextFormatter],
         decoration: InputDecoration(labelText: label, border: InputBorder.none),
         onChanged: onChanged,
       ),
