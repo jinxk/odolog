@@ -1,0 +1,1 @@
+Quote marks in names, notes and other text fields are kept as typed, and a backup with them imports. Library updates.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.4 - 2026-11-28
+
+- Quote marks in names, notes and other text fields are kept as typed, and an import with them is no longer refused.
+- The message for a line break in a text field, on save or import, no longer mentions quote marks.
+- Dependency updates.
+
 ## 1.5.3 - 2026-11-14
 
 - Settings can download a template that already lists your vehicles, for adding new items and importing them back. Its example rows are for the newest vehicle and start after its newest odometer reading.
